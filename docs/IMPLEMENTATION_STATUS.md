@@ -2,14 +2,15 @@
 
 ## Current Phase
 
-Phase 1: Text Command AI Hub MVP — Completed
+Phase 1 / Stage 7: OpenAI-Compatible Chat Provider
 
 ## Current Snapshot
 
 - FastAPI service running on `0.0.0.0:8088`.
 - `/health` and `POST /api/command` are implemented and tested.
 - LLM Router, Tool Executor, Policy Engine, HA Client, Device Mapper, and State Checker are wired together through the command flow.
-- Uses `FakeChatProvider` for deterministic text-only testing.
+- `FakeChatProvider` remains the default for deterministic local testing.
+- `OpenAICompatibleChatProvider` is available behind `LLM_PROVIDER=openai_compatible`.
 - All exceptions in the command flow are handled and returned as structured responses.
 
 ## Completed Work
@@ -37,6 +38,7 @@ Phase 1: Text Command AI Hub MVP — Completed
 - Chat Provider abstraction (`app/llm/providers.py`)
 - ProviderRegistry with provider_id routing and fallback
 - LLM Router and tool call validation (`app/llm/router.py`)
+- OpenAI-compatible Chat Provider (`app/llm/providers.py`)
 - Phase 1 usage documentation (`docs/phase1-text-mvp.md`)
 - Design reference document tracked (`docs/ASTRBOT_MODEL_ROUTING_STUDY_FOR_HOME_AI_VOICE_HUB.md`)
 
@@ -49,34 +51,37 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-78 passed in 0.56s
+88 passed in 0.30s
 
 ## Latest Commit
 
-- Phase 1 handoff commit hash: `82862ec`
+- Stage 7 commit hash: `9c93379`
 
 ## Known Constraints
 
 - `LLMProvider` / `FakeLLMProvider` aliases remain in `app/llm/router.py` because `tests/test_llm_router.py` still depends on them. These can be migrated when the project moves to `app/ai/` in a later phase.
-- Only `FakeChatProvider` is wired by default; no real LLM API is called.
+- Default provider is `FakeChatProvider`; real OpenAI-compatible provider requires `.env` configuration.
 - STT, TTS, voice satellites, and mobile web entry are not implemented.
 - SQLite storage models exist as placeholders but are not used.
+- `OpenAICompatibleChatProvider` uses the `openai` SDK; tests mock the client and do not make external requests.
 
 ## Next Work Queue
 
-1. Add a real OpenAI-compatible Chat Provider behind a configuration flag.
-2. Implement STT / TTS pipeline and `/api/voice`.
-3. Build a temporary mobile web entry.
-4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
+1. Build a web text command panel.
+2. Run real Home Assistant integration tests with `LLM_PROVIDER=openai_compatible`.
+3. Implement STT / TTS pipeline and `/api/voice`.
+4. Build a temporary mobile web entry.
+5. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
 
 ## Recent Change Log
 
-- Added `docs/phase1-text-mvp.md` with usage examples and current limitations.
-- Tracked `docs/ASTRBOT_MODEL_ROUTING_STUDY_FOR_HOME_AI_VOICE_HUB.md` in version control as a design reference.
-- Verified all 78 tests pass and `compileall` succeeds.
+- Added `OpenAICompatibleChatProvider` and wired it into `ProviderRegistry` via `LLM_PROVIDER` config.
+- Added `LLM_DEFAULT_PROVIDER_ID`, `OPENAI_BASE_URL`, `OPENAI_TIMEOUT`, `OPENAI_COMPATIBLE_PROVIDER_ID` configuration options.
+- Added `tests/test_openai_compatible_provider.py` and extended `tests/test_llm_router.py` for OpenAI-compatible routing.
+- Updated `docs/phase1-text-mvp.md` with provider switch instructions.
 
 ## Handoff Notes
 
-- Phase 1 is functionally complete and ready for integration testing with a real Home Assistant instance and a real LLM provider.
-- All code paths are tested with mocks; no external secrets are committed.
-- The command API returns structured errors for policy denials, unknown tools, HA failures, and provider errors.
+- Phase 1 now supports both fake and OpenAI-compatible providers without changing `/api/command` flow.
+- Real execution still routes through Policy Engine, Tool Executor, and State Checker.
+- No external secrets are committed.

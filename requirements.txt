@@ -5,5 +5,6 @@ pydantic
 pydantic-settings
 python-dotenv
 PyYAML
+openai
 pytest
 pytest-asyncio

@@ -155,6 +155,75 @@ def test_tool_call_with_fake_completion_rejected():
     assert result.type == "error"
 
 
+def test_default_registry_uses_fake_provider():
+    router = LLMRouter()
+    provider = router._registry.get_default()
+    assert provider is not None
+    assert provider.provider_id == "fake"
+
+
+def test_openai_compatible_mock_provider_tool_call():
+    from app.llm.providers import OpenAICompatibleChatProvider, ProviderResult
+
+    class MockOpenAIProvider(OpenAICompatibleChatProvider):
+        def generate(self, messages, tools):
+            return ProviderResult(
+                raw={"reply": None, "tool_calls": [{"name": "turn_on_light", "arguments": {"room": "study", "light": "main"}}]},
+                tool_calls=[{"name": "turn_on_light", "arguments": {"room": "study", "light": "main"}}],
+            )
+
+    registry = ProviderRegistry()
+    registry.register(MockOpenAIProvider(provider_id="openai_compatible", api_key="test-key", client=None))
+    registry.set_default("openai_compatible")
+    router = LLMRouter(registry=registry)
+
+    result = router.route("打开书房灯")
+    assert result.ok is True
+    assert result.type == "tool_call"
+    assert result.tool_calls[0].name == "turn_on_light"
+
+
+def test_openai_compatible_unregistered_tool_rejected():
+    from app.llm.providers import OpenAICompatibleChatProvider, ProviderResult
+
+    class MockOpenAIProvider(OpenAICompatibleChatProvider):
+        def generate(self, messages, tools):
+            return ProviderResult(
+                raw={"reply": None, "tool_calls": [{"name": "unknown_tool", "arguments": {}}]},
+                tool_calls=[{"name": "unknown_tool", "arguments": {}}],
+            )
+
+    registry = ProviderRegistry()
+    registry.register(MockOpenAIProvider(provider_id="openai_compatible", api_key="test-key", client=None))
+    registry.set_default("openai_compatible")
+    router = LLMRouter(registry=registry)
+
+    result = router.route("任意输入")
+    assert result.ok is False
+    assert result.type == "error"
+
+
+def test_openai_compatible_fake_completion_rejected():
+    from app.llm.providers import OpenAICompatibleChatProvider, ProviderResult
+
+    class MockOpenAIProvider(OpenAICompatibleChatProvider):
+        def generate(self, messages, tools):
+            return ProviderResult(
+                raw={"reply": "灯已经打开了", "tool_calls": []},
+                reply="灯已经打开了",
+                tool_calls=[],
+            )
+
+    registry = ProviderRegistry()
+    registry.register(MockOpenAIProvider(provider_id="openai_compatible", api_key="test-key", client=None))
+    registry.set_default("openai_compatible")
+    router = LLMRouter(registry=registry)
+
+    result = router.route("任意输入")
+    assert result.ok is False
+    assert result.type == "error"
+
+
 def test_registry_register_fake_provider():
     registry = ProviderRegistry()
     fake = FakeChatProvider(provider_id="test-fake")

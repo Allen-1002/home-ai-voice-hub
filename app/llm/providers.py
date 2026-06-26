@@ -1,7 +1,10 @@
+import json
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from app.config import Settings, get_settings
 from app.core.errors import AppError
+from app.core.logger import get_logger
 
 
 class ProviderCapability:
@@ -113,6 +116,135 @@ class FakeChatProvider(BaseChatProvider):
         )
 
 
+class OpenAICompatibleChatProvider(BaseChatProvider):
+    """OpenAI-compatible Chat Provider using the OpenAI SDK."""
+
+    def __init__(
+        self,
+        provider_id: str = "openai_compatible",
+        model: Optional[str] = None,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout: Optional[int] = None,
+        settings: Optional[Settings] = None,
+        client: Optional[Any] = None,
+    ):
+        super().__init__(
+            provider_id=provider_id,
+            model=model or "",
+            capabilities={ProviderCapability.CHAT, ProviderCapability.TOOL_CALLING},
+            enabled=True,
+        )
+        self._settings = settings or get_settings()
+        self._model = model or self._settings.OPENAI_MODEL
+        self._api_key = api_key or self._settings.OPENAI_API_KEY
+        self._base_url = base_url or self._settings.OPENAI_BASE_URL
+        self._timeout = timeout or self._settings.OPENAI_TIMEOUT
+        self._client = client
+        self._logger = get_logger(__name__)
+
+    def _get_client(self) -> Any:
+        if self._client is not None:
+            return self._client
+        try:
+            import openai
+        except ImportError as exc:
+            raise ProviderError("openai package is not installed") from exc
+        return openai.OpenAI(api_key=self._api_key, base_url=self._base_url, timeout=self._timeout)
+
+    def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ProviderResult:
+        if not self._api_key:
+            raise ProviderError("OPENAI_API_KEY is not configured")
+
+        openai_tools = self._convert_tools(tools)
+        client = self._get_client()
+
+        try:
+            response = client.chat.completions.create(
+                model=self._model,
+                messages=messages,
+                tools=openai_tools or None,
+            )
+        except Exception as exc:
+            safe_message = self._sanitize_error(str(exc), self._api_key)
+            self._logger.error("OpenAI-compatible request failed: %s", safe_message)
+            raise ProviderError(f"OpenAI-compatible request failed: {safe_message}") from exc
+
+        return self._parse_response(response)
+
+    @staticmethod
+    def _convert_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        converted = []
+        for tool in tools:
+            if not isinstance(tool, dict):
+                continue
+            func = tool.get("function", tool)
+            if not isinstance(func, dict):
+                continue
+            converted.append({"type": "function", "function": func})
+        return converted
+
+    @staticmethod
+    def _parse_response(response: Any) -> ProviderResult:
+        raw: dict[str, Any] = {"model": getattr(response, "model", None)}
+        choice = _safe_get_choice(response)
+        if choice is None:
+            return ProviderResult(raw=raw, reply=None, tool_calls=[])
+
+        message = getattr(choice, "message", None)
+        if message is None:
+            return ProviderResult(raw=raw, reply=None, tool_calls=[])
+
+        reply = getattr(message, "content", None)
+        raw["reply"] = reply
+
+        tool_calls = getattr(message, "tool_calls", None)
+        parsed_tool_calls: list[dict[str, Any]] = []
+        if tool_calls:
+            for tc in tool_calls:
+                function = getattr(tc, "function", None)
+                if function is None:
+                    continue
+                name = getattr(function, "name", None)
+                arguments_str = getattr(function, "arguments", None)
+                if not name:
+                    continue
+                arguments = OpenAICompatibleChatProvider._parse_arguments(arguments_str)
+                if arguments is None:
+                    continue
+                parsed_tool_calls.append({"name": name, "arguments": arguments})
+
+        raw["tool_calls"] = parsed_tool_calls
+        return ProviderResult(raw=raw, reply=reply, tool_calls=parsed_tool_calls)
+
+    @staticmethod
+    def _parse_arguments(arguments_str: Any) -> Optional[dict[str, Any]]:
+        if isinstance(arguments_str, dict):
+            return arguments_str
+        if not isinstance(arguments_str, str):
+            return None
+        try:
+            parsed = json.loads(arguments_str)
+            if not isinstance(parsed, dict):
+                return None
+            return parsed
+        except Exception:
+            return None
+
+    @staticmethod
+    def _sanitize_error(message: str, api_key: Optional[str] = None) -> str:
+        if api_key and api_key in message:
+            message = message.replace(api_key, "***")
+        return message
+
+
+def _safe_get_choice(response: Any) -> Optional[Any]:
+    choices = getattr(response, "choices", None)
+    if not choices or not isinstance(choices, list):
+        return None
+    return choices[0]
+
+
 class ProviderRegistry:
     def __init__(self):
         self._providers: dict[str, BaseChatProvider] = {}
@@ -159,8 +291,26 @@ class ProviderRegistry:
         return self.get_first_enabled()
 
 
-def create_default_registry() -> ProviderRegistry:
+def create_default_registry(settings: Optional[Settings] = None) -> ProviderRegistry:
+    settings = settings or get_settings()
     registry = ProviderRegistry()
     registry.register(FakeChatProvider(provider_id="fake", model="fake-chat"))
-    registry.set_default("fake")
+
+    if settings.LLM_PROVIDER == "openai_compatible":
+        try:
+            registry.register(
+                OpenAICompatibleChatProvider(
+                    provider_id=settings.OPENAI_COMPATIBLE_PROVIDER_ID,
+                    model=settings.OPENAI_MODEL,
+                )
+            )
+        except Exception:
+            pass
+        if settings.LLM_DEFAULT_PROVIDER_ID == settings.OPENAI_COMPATIBLE_PROVIDER_ID:
+            registry.set_default(settings.OPENAI_COMPATIBLE_PROVIDER_ID)
+        else:
+            registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
+    else:
+        registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
+
     return registry

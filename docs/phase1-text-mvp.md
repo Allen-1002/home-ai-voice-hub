@@ -12,10 +12,36 @@ Phase 1 实现了一个文字输入的 AI 中枢闭环，用于在没有语音�
 
 ## 当前限制
 
-- 使用 `FakeChatProvider`，尚未接入真实大模型。
+- 默认使用 `FakeChatProvider`。
 - 未实现 STT、TTS、语音节点、手机入口。
 - 未实现多节点上下文隔离和持久化存储。
 - 高风险动作不会直接执行。
+
+## 切换 fake / OpenAI-compatible Provider
+
+默认使用 `FakeChatProvider`，无需 API key 即可本地测试。
+
+如需接入真实 OpenAI-compatible 模型，在 `.env` 中设置：
+
+```bash
+LLM_PROVIDER=openai_compatible
+LLM_DEFAULT_PROVIDER_ID=openai_compatible
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-5.5
+OPENAI_TIMEOUT=30
+```
+
+然后重新启动服务。
+
+切换回 fake：
+
+```bash
+LLM_PROVIDER=fake
+LLM_DEFAULT_PROVIDER_ID=fake
+```
+
+真实 provider 仍会经过 Policy Engine、Tool Executor 和 State Checker，不会直接执行 Home Assistant 操作。
 
 ## API
 

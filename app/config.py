@@ -15,9 +15,13 @@ class Settings(BaseSettings):
     HA_TOKEN: str = ""
     HA_TIMEOUT: int = 5
 
-    LLM_PROVIDER: str = "openai"
+    LLM_PROVIDER: str = "fake"
+    LLM_DEFAULT_PROVIDER_ID: str = "fake"
     OPENAI_API_KEY: str = ""
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
     OPENAI_MODEL: str = "gpt-5.5"
+    OPENAI_TIMEOUT: int = 30
+    OPENAI_COMPATIBLE_PROVIDER_ID: str = "openai_compatible"
 
     DATABASE_URL: str = "sqlite:///data/home_ai_hub.db"
     LOG_LEVEL: str = "INFO"

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from app.config import get_settings
 from app.core.errors import AppError
 from app.llm.prompts import build_system_prompt
 from app.llm.providers import (
@@ -72,6 +73,9 @@ class LLMRouter:
             self._registry = registry or create_default_registry()
             if default_provider_id is not None:
                 self._registry.set_default(default_provider_id)
+            elif registry is None:
+                settings = get_settings()
+                self._registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
 
     def route(
         self,
