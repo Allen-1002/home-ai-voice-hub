@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api import command, health
+from app.api import command, health, web
 
 
 def create_app() -> FastAPI:
@@ -8,6 +8,8 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(command.router)
+    app.include_router(web.router)
+    web.mount_static_files(app)
 
     @app.get("/")
     def root() -> dict:
@@ -15,6 +17,7 @@ def create_app() -> FastAPI:
             "service": "home-ai-voice-hub",
             "status": "running",
             "docs": "/docs",
+            "ui": "/ui",
         }
 
     return app

@@ -9,6 +9,7 @@ Phase 1 实现了一个文字输入的 AI 中枢闭环，用于在没有语音�
 - 通过 Policy Engine 判断风险。
 - 通过 Safe Tool Executor 调用 Home Assistant 并校验状态。
 - 返回适合语音播报的结构化响应。
+- 提供网页文字控制面板 `/ui`，展示结构化结果和原始 JSON。
 
 ## 当前限制
 
@@ -70,9 +71,56 @@ python3 scripts/smoke_deepseek_provider.py
 
 ## API
 
+### GET /
+
+服务根入口，返回基础信息和面板链接。
+
+```bash
+curl http://localhost:8088/
+```
+
+响应：
+
+```json
+{
+  "service": "home-ai-voice-hub",
+  "status": "running",
+  "docs": "/docs",
+  "ui": "/ui"
+}
+```
+
+### GET /ui
+
+网页文字控制面板，返回纯 HTML/CSS/JS，不依赖任何前端构建工具。
+
+打开浏览器访问：
+
+```bash
+http://localhost:8088/ui
+```
+
+界面提供指令输入框、房间/来源/卫星 ID 字段、示例按钮，提交后展示结构化结果与原始 JSON。
+
 ### GET /health
 
 健康检查接口，不依赖 HA_TOKEN 或 OPENAI_API_KEY。
+
+```bash
+curl http://localhost:8088/health
+```
+
+响应：
+
+```json
+{
+  "ok": true,
+  "service": "home-ai-voice-hub",
+  "env": "development"
+}
+```
+
+### POST /api/command
 
 ```bash
 curl http://localhost:8088/health
@@ -150,6 +198,5 @@ python3 -m compileall app
 
 ## 下一步
 
-- 在配置中接入真实 LLM Provider（OpenAI-compatible）。
 - 实现 STT / TTS 语音链路。
 - 接入手机临时入口。

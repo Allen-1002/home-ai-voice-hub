@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home AI Voice Hub</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Home AI Voice Hub</h1>
+        <p class="subtitle">文字版 AI 中枢控制面板</p>
+
+        <div class="form-row">
+            <label for="text">指令</label>
+            <input id="text" type="text" placeholder="例如：打开书房灯" autofocus>
+        </div>
+
+        <div class="form-row inline">
+            <div>
+                <label for="room">房间</label>
+                <input id="room" type="text" value="study">
+            </div>
+            <div>
+                <label for="source">来源</label>
+                <input id="source" type="text" value="web">
+            </div>
+            <div>
+                <label for="satellite_id">卫星 ID</label>
+                <input id="satellite_id" type="text" value="test_phone">
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="send">发送</button>
+        </div>
+
+        <div class="examples">
+            <span>示例：</span>
+            <button class="example" data-text="打开书房灯">打开书房灯</button>
+            <button class="example" data-text="关闭书房灯">关闭书房灯</button>
+            <button class="example" data-text="家里状态怎么样">家里状态怎么样</button>
+            <button class="example" data-text="打开门锁">打开门锁</button>
+            <button class="example" data-text="写代码模式">写代码模式</button>
+        </div>
+
+        <div id="loading" class="loading hidden">处理中...</div>
+        <div id="error" class="error hidden"></div>
+
+        <div id="result" class="result hidden">
+            <h2>结果</h2>
+            <div id="summary"></div>
+            <pre id="raw"></pre>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

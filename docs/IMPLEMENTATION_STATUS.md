@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 7: OpenAI-Compatible DeepSeek Provider
+Phase 1 / Stage 8: Web Text Command Panel
 
 ## Current Snapshot
 
@@ -43,6 +43,7 @@ Phase 1 / Stage 7: OpenAI-Compatible DeepSeek Provider
 - DeepSeek manual smoke test script (`scripts/smoke_deepseek_provider.py`)
 - Phase 1 usage documentation (`docs/phase1-text-mvp.md`)
 - Design reference document tracked (`docs/ASTRBOT_MODEL_ROUTING_STUDY_FOR_HOME_AI_VOICE_HUB.md`)
+- Web text command panel (`app/api/web.py`, `static/index.html`, `static/app.js`, `static/styles.css`)
 
 ## Test Commands
 
@@ -53,28 +54,30 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-88 passed in 0.31s
+97 passed
 
 ## Latest Commit
 
-- Stage 7 commit hash: `b8e06ad`
+- Stage 8 commit hash: `3bd57b2`
 
 ## Known Constraints
 
 - `LLMProvider` / `FakeLLMProvider` aliases remain in `app/llm/router.py` because `tests/test_llm_router.py` still depends on them. These can be migrated when the project moves to `app/ai/` in a later phase.
 - Default provider is `FakeChatProvider`; real OpenAI-compatible provider requires `.env` configuration.
 - DeepSeek API key only exists in local `.env`; it is not committed.
-- STT, TTS, voice satellites, and mobile web entry are not implemented.
+- Web text command panel is served at `/ui`. Static assets are mounted at `/static`.
+- No external frontend frameworks; pure HTML/CSS/JS.
+- UI calls `POST /api/command` and renders both structured summary and raw JSON.
+- `STT, TTS, voice satellites, and mobile web entry are not implemented.
 - SQLite storage models exist as placeholders but are not used.
 - `OpenAICompatibleChatProvider` uses the `openai` SDK; tests mock the client and do not make external requests.
 
 ## Next Work Queue
 
-1. Build a web text command panel.
-2. Run real Home Assistant integration tests with `LLM_PROVIDER=openai_compatible`.
-3. Implement STT / TTS pipeline and `/api/voice`.
-4. Build a temporary mobile web entry.
-5. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
+1. Run real Home Assistant integration tests with `LLM_PROVIDER=openai_compatible`.
+2. Implement STT / TTS pipeline and `/api/voice`.
+3. Build a temporary mobile web entry.
+4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
 
 ## Recent Change Log
 
@@ -84,6 +87,7 @@ python3 -m compileall app
 - Added `scripts/smoke_deepseek_provider.py` for manual real-model verification.
 - Verified DeepSeek `deepseek-v4-flash` returns plain replies, tool calls, and rejects high-risk requests.
 - Updated `docs/phase1-text-mvp.md` with provider switch instructions and DeepSeek smoke script usage.
+- Added web text command panel (`/ui`) and static asset serving (`/static`).
 
 ## Handoff Notes
 
