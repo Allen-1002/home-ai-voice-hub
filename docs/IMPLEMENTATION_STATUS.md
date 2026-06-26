@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 3: Policy Engine and Safe Tool Executor
+Phase 1 / Stage 4: LLM Router and Assistant Prompt
 
 ## Completed
 
@@ -26,14 +26,18 @@ Phase 1 / Stage 3: Policy Engine and Safe Tool Executor
 - Safe Tool Executor (`app/core/executor.py`)
 - Basic logger helper (`app/core/logger.py`)
 - Policy and tool executor tests
+- Assistant system prompt (`app/llm/prompts.py`)
+- LLM-visible tool definitions (`app/llm/tools.py`)
+- Fake LLM provider (`app/llm/router.py`)
+- LLM Router and tool call validation (`app/llm/router.py`)
+- LLM Router tests
 
 ## Pending
 
 - `/api/command` text command endpoint
-- LLM Router (`app/llm/router.py`)
-- Tool definitions (`app/llm/tools.py`)
-- Assistant prompts (`app/llm/prompts.py`)
+- Real LLM provider integration
 - Full Audit Logger integration
+- End-to-end command flow tests
 - SQLite storage (`app/storage/`)
 
 ## Test Commands
@@ -45,8 +49,8 @@ python3 -m compileall app
 
 ## Latest Commit
 
-- Stage 3 commit hash: `8ed1dcc`
+- Stage 4 commit hash: `860da1a`
 
 ## Next Stage
 
-Implement LLM Router and assistant prompt.
+Implement `/api/command` text command control flow.
