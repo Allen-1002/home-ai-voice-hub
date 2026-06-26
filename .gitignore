@@ -19,6 +19,9 @@ logs/*
 *.sqlite
 *.sqlite3
 
+# Local config overrides
+config/*.local.yaml
+
 # System
 .DS_Store
 

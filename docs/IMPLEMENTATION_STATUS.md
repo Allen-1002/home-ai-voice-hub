@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 8: Web Text Command Panel
+Phase 1 / Stage 9: Real Home Assistant Single Light LAN Smoke Test
 
 ## Current Snapshot
 
@@ -44,6 +44,10 @@ Phase 1 / Stage 8: Web Text Command Panel
 - Phase 1 usage documentation (`docs/phase1-text-mvp.md`)
 - Design reference document tracked (`docs/ASTRBOT_MODEL_ROUTING_STUDY_FOR_HOME_AI_VOICE_HUB.md`)
 - Web text command panel (`app/api/web.py`, `static/index.html`, `static/app.js`, `static/styles.css`)
+- Local private config path settings (`DEVICES_CONFIG_PATH`, `SCENES_CONFIG_PATH`, `POLICY_CONFIG_PATH`)
+- Read-only HA smoke script (`scripts/smoke_ha_readonly.py`)
+- Single light command smoke script (`scripts/smoke_single_light_command.py`)
+- `config/devices.local.example.yaml` placeholder
 
 ## Test Commands
 
@@ -54,11 +58,11 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-97 passed
+106 passed
 
 ## Latest Commit
 
-- Stage 8 commit hash: `3bd57b2`
+- Stage 9 commit hash: `e920af9`
 
 ## Known Constraints
 
@@ -68,13 +72,14 @@ python3 -m compileall app
 - Web text command panel is served at `/ui`. Static assets are mounted at `/static`.
 - No external frontend frameworks; pure HTML/CSS/JS.
 - UI calls `POST /api/command` and renders both structured summary and raw JSON.
-- `STT, TTS, voice satellites, and mobile web entry are not implemented.
+- `config/*.local.yaml` files are ignored by git and hold private device mappings.
+- STT, TTS, voice satellites, and mobile web entry are not implemented.
 - SQLite storage models exist as placeholders but are not used.
 - `OpenAICompatibleChatProvider` uses the `openai` SDK; tests mock the client and do not make external requests.
 
 ## Next Work Queue
 
-1. Run real Home Assistant integration tests with `LLM_PROVIDER=openai_compatible`.
+1. Investigate why `turn_off_light` returns HTTP 500 for the target Yeelight device and decide whether to add retry/back-off or state-polling adjustments.
 2. Implement STT / TTS pipeline and `/api/voice`.
 3. Build a temporary mobile web entry.
 4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
@@ -88,6 +93,13 @@ python3 -m compileall app
 - Verified DeepSeek `deepseek-v4-flash` returns plain replies, tool calls, and rejects high-risk requests.
 - Updated `docs/phase1-text-mvp.md` with provider switch instructions and DeepSeek smoke script usage.
 - Added web text command panel (`/ui`) and static asset serving (`/static`).
+- Added `DEVICES_CONFIG_PATH`, `SCENES_CONFIG_PATH`, `POLICY_CONFIG_PATH` settings and wired them into `DeviceMapper` and `PolicyEngine`.
+- Added `config/devices.local.example.yaml` and updated `.gitignore` to ignore `config/*.local.yaml`.
+- Added `scripts/smoke_ha_readonly.py` for read-only HA connectivity and state checks.
+- Added `scripts/smoke_single_light_command.py` for dry-run / execute single light control smoke tests.
+- Verified read-only HA smoke test passes against the real LAN HA instance.
+- Verified `turn_on_light` works end-to-end through DeepSeek LLM → Policy → Executor → HA for the single study light.
+- Noted `turn_off_light` returns HTTP 500 from HA for the target Yeelight device; failure is reported without leaking secrets.
 
 ## Handoff Notes
 

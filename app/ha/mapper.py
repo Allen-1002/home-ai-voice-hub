@@ -3,6 +3,7 @@ from typing import Any, Optional, Union
 
 import yaml
 
+from app.config import get_settings
 from app.core.errors import AppError
 
 
@@ -22,8 +23,9 @@ class DeviceMapper:
         scenes_path: Optional[Union[str, Path]] = None,
     ):
         base_dir = Path(__file__).resolve().parent.parent.parent
-        self.devices_path = Path(devices_path or base_dir / "config" / "devices.yaml")
-        self.scenes_path = Path(scenes_path or base_dir / "config" / "scenes.yaml")
+        settings = get_settings()
+        self.devices_path = Path(devices_path or settings.DEVICES_CONFIG_PATH or base_dir / "config" / "devices.yaml")
+        self.scenes_path = Path(scenes_path or settings.SCENES_CONFIG_PATH or base_dir / "config" / "scenes.yaml")
         self._devices = load_yaml_file(self.devices_path)
         self._scenes = load_yaml_file(self.scenes_path)
 

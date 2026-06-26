@@ -1,0 +1,10 @@
+# Local private device mapping example.
+# Copy this file to config/devices.local.yaml and replace the placeholder
+# entity_id with your real Home Assistant entity id.
+# config/devices.local.yaml is ignored by git and must never be committed.
+rooms:
+  study:
+    name: 书房
+    lights:
+      main: light.replace_with_your_real_study_light
+    sensors: {}

@@ -5,6 +5,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, validator
 
+from app.config import get_settings
 from app.core.executor import ToolExecutionResult, ToolExecutor
 from app.core.policy import PolicyEngine
 from app.ha.client import HomeAssistantClient
@@ -51,8 +52,9 @@ def get_tool_executor(
     client: HomeAssistantClient = Depends(get_ha_client),
     state_checker: StateChecker = Depends(get_state_checker),
 ) -> ToolExecutor:
+    settings = get_settings()
     return ToolExecutor(
-        policy_engine=PolicyEngine(),
+        policy_engine=PolicyEngine(policy_path=settings.POLICY_CONFIG_PATH),
         mapper=DeviceMapper(),
         ha_client=client,
         state_checker=state_checker,

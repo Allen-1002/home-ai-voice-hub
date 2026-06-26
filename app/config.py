@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     HA_TOKEN: str = ""
     HA_TIMEOUT: int = 5
 
+    DEVICES_CONFIG_PATH: str = "config/devices.yaml"
+    SCENES_CONFIG_PATH: str = "config/scenes.yaml"
+    POLICY_CONFIG_PATH: str = "config/policy.yaml"
+
     LLM_PROVIDER: str = "fake"
     LLM_DEFAULT_PROVIDER_ID: str = "fake"
     OPENAI_API_KEY: str = ""

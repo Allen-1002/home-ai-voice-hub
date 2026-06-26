@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from app.ha.mapper import DeviceMapper, MappingError
@@ -95,3 +97,23 @@ def test_list_rooms_does_not_expose_secrets(mapper):
     assert "bedroom" in rooms
     assert "living_room" in rooms
     assert all("token" not in room.lower() for room in rooms)
+
+
+def test_mapper_uses_settings_config_path(monkeypatch, tmp_path):
+    devices = tmp_path / "local_devices.yaml"
+    devices.write_text(
+        "rooms:\n  study:\n    name: 书房\n    lights:\n      main: light.from_settings\n    sensors: {}\n",
+        encoding="utf-8",
+    )
+    scenes = tmp_path / "local_scenes.yaml"
+    scenes.write_text("scenes: {}\nscripts: {}\n", encoding="utf-8")
+
+    monkeypatch.setenv("DEVICES_CONFIG_PATH", str(devices))
+    monkeypatch.setenv("SCENES_CONFIG_PATH", str(scenes))
+
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    mapper = DeviceMapper()
+    assert mapper.get_light_entity("study", "main") == "light.from_settings"
+    get_settings.cache_clear()

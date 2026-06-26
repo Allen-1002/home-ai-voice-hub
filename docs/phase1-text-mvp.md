@@ -180,6 +180,83 @@ curl -X POST http://localhost:8088/api/command \
 }
 ```
 
+## 真实 Home Assistant 单灯联调
+
+本阶段只针对一个低风险灯光实体做冒烟测试，不做全屋联调，不接入 STT/TTS/语音。
+
+1. 创建本地 `.env`：
+
+```bash
+cp .env.example .env
+```
+
+2. 设置 HA 和 LLM：
+
+```bash
+HA_BASE_URL=http://你的HA地址:8123
+HA_TOKEN=你的HA长期访问令牌
+HA_TIMEOUT=5
+
+DEVICES_CONFIG_PATH=config/devices.local.yaml
+SCENES_CONFIG_PATH=config/scenes.yaml
+POLICY_CONFIG_PATH=config/policy.yaml
+
+LLM_PROVIDER=openai_compatible
+LLM_DEFAULT_PROVIDER_ID=openai_compatible
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-v4-flash
+OPENAI_API_KEY=your_api_key_here
+```
+
+3. 创建本地私有设备映射：
+
+```bash
+cp config/devices.local.example.yaml config/devices.local.yaml
+```
+
+4. 编辑 `config/devices.local.yaml`，把 `light.replace_with_your_real_study_light` 替换成真实书房灯 entity_id。
+
+5. 先运行只读测试：
+
+```bash
+PYTHONPATH=. python3 scripts/smoke_ha_readonly.py
+```
+
+6. 再启动服务：
+
+```bash
+python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8088
+```
+
+7. 打开网页：
+
+```bash
+http://localhost:8088/ui
+```
+
+8. 只测试：
+
+- 打开书房灯
+- 关闭书房灯
+
+9. 或命令行测试：
+
+```bash
+# 先 dry-run（不执行）
+PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房灯"
+
+# 真实执行
+PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房灯" --execute
+```
+
+10. 安全提醒：
+
+- 不要公网裸奔。
+- 远程访问走 VPN。
+- 不要测试门锁、插座、NAS、路由器、安防。
+- 如果状态未确认，不要当作成功。
+- 如果设备响应较慢，可适当提高 `HA_TIMEOUT`。
+
 ## 本地运行
 
 ```bash
