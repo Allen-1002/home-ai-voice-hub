@@ -1,0 +1,62 @@
+risk_policy:
+  low:
+    execute: true
+    require_confirm: false
+  medium:
+    execute: false
+    require_confirm: true
+  high:
+    execute: false
+    require_confirm: true
+
+sources:
+  web:
+    allow_query: true
+    allow_control: true
+    remote: false
+    require_confirm_for_control: false
+
+  test_phone:
+    allow_query: true
+    allow_control: true
+    remote: false
+    require_confirm_for_control: false
+
+  phone_local:
+    allow_query: true
+    allow_control: true
+    remote: false
+    require_confirm_for_control: false
+
+  phone_vpn:
+    allow_query: true
+    allow_control: true
+    remote: true
+    require_confirm_for_control: true
+
+  unknown:
+    allow_query: true
+    allow_control: false
+    remote: true
+    require_confirm_for_control: true
+
+tool_risk:
+  get_home_status: low
+  get_room_status: low
+  turn_on_light: low
+  turn_off_light: low
+  set_light_brightness: low
+  set_ac_temperature: medium
+  activate_scene: low
+
+scene_risk_overrides:
+  leave_home: medium
+
+blocked_tools:
+  - call_any_homeassistant_service
+  - execute_shell
+  - modify_homeassistant_config
+  - unlock_door
+  - delete_file
+  - reboot_router
+  - shutdown_nas

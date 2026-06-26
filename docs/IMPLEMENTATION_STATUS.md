@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 2: Home Assistant Client and Mapping
+Phase 1 / Stage 3: Policy Engine and Safe Tool Executor
 
 ## Completed
 
@@ -21,6 +21,11 @@ Phase 1 / Stage 2: Home Assistant Client and Mapping
 - Device mapping (`config/devices.yaml`)
 - State Checker (`app/ha/state_checker.py`)
 - HA client, mapper, and state checker tests
+- Policy Engine (`app/core/policy.py`)
+- Policy configuration (`config/policy.yaml`)
+- Safe Tool Executor (`app/core/executor.py`)
+- Basic logger helper (`app/core/logger.py`)
+- Policy and tool executor tests
 
 ## Pending
 
@@ -28,9 +33,7 @@ Phase 1 / Stage 2: Home Assistant Client and Mapping
 - LLM Router (`app/llm/router.py`)
 - Tool definitions (`app/llm/tools.py`)
 - Assistant prompts (`app/llm/prompts.py`)
-- Tool Executor
-- Policy Engine (`app/core/policy.py`)
-- Audit Logger (`app/core/logger.py`)
+- Full Audit Logger integration
 - SQLite storage (`app/storage/`)
 
 ## Test Commands
@@ -42,8 +45,8 @@ python3 -m compileall app
 
 ## Latest Commit
 
-- Stage 2 commit hash: `7533f54`
+- Stage 3 commit hash: `8ed1dcc`
 
 ## Next Stage
 
-Implement Policy Engine and safe Tool Executor.
+Implement LLM Router and assistant prompt.
