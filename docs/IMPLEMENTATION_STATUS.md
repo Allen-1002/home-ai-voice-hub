@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 4: LLM Router and Assistant Prompt
+Phase 1 / Stage 4.5: Chat Provider Abstraction
 
 ## Completed
 
@@ -28,7 +28,8 @@ Phase 1 / Stage 4: LLM Router and Assistant Prompt
 - Policy and tool executor tests
 - Assistant system prompt (`app/llm/prompts.py`)
 - LLM-visible tool definitions (`app/llm/tools.py`)
-- Fake LLM provider (`app/llm/router.py`)
+- Chat Provider abstraction (`app/llm/providers.py`)
+- ProviderRegistry with provider_id routing and fallback
 - LLM Router and tool call validation (`app/llm/router.py`)
 - LLM Router tests
 
@@ -36,6 +37,7 @@ Phase 1 / Stage 4: LLM Router and Assistant Prompt
 
 - `/api/command` text command endpoint
 - Real LLM provider integration
+- STT/TTS/Vision provider
 - Full Audit Logger integration
 - End-to-end command flow tests
 - SQLite storage (`app/storage/`)
@@ -49,7 +51,7 @@ python3 -m compileall app
 
 ## Latest Commit
 
-- Stage 4 commit hash: `860da1a`
+- Stage 4.5 commit hash: `711426f`
 
 ## Next Stage
 

@@ -1,9 +1,14 @@
-import json
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from app.core.errors import AppError
 from app.llm.prompts import build_system_prompt
+from app.llm.providers import (
+    BaseChatProvider,
+    ProviderRegistry,
+    ProviderResult,
+    create_default_registry,
+)
 from app.llm.tools import (
     BLOCKED_TOOL_NAMES,
     ToolValidationError,
@@ -33,59 +38,47 @@ class LLMRouterResult:
     error: Optional[str] = None
 
 
-class LLMProvider:
-    def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+class LLMProvider(BaseChatProvider):
+    """Backwards-compatible alias for BaseChatProvider."""
+
+    def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ProviderResult:
         raise NotImplementedError("Subclasses must implement generate()")
 
 
-class FakeLLMProvider(LLMProvider):
-    """A deterministic fake provider for testing without network calls."""
+class FakeLLMProvider(LLMProvider, BaseChatProvider):
+    """Backwards-compatible alias that delegates to FakeChatProvider."""
 
-    def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        text = ""
-        for message in messages:
-            if message.get("role") == "user":
-                text += " " + str(message.get("content", ""))
-        text = text.strip()
+    def __init__(self, provider_id: str = "fake", model: str = "fake-chat"):
+        from app.llm.providers import FakeChatProvider
 
-        if "打开门锁" in text or "开锁" in text:
-            return {"reply": "门锁属于高风险操作，我不能直接执行。", "tool_calls": []}
+        self._provider = FakeChatProvider(provider_id=provider_id, model=model)
 
-        if "打开书房灯" in text:
-            return {"reply": None, "tool_calls": [{"name": "turn_on_light", "arguments": {"room": "study", "light": "main"}}]}
-
-        if "关闭书房灯" in text:
-            return {"reply": None, "tool_calls": [{"name": "turn_off_light", "arguments": {"room": "study", "light": "main"}}]}
-
-        if "家里状态" in text or "家里现在状态怎么样" in text:
-            return {"reply": None, "tool_calls": [{"name": "get_home_status", "arguments": {}}]}
-
-        if "书房状态" in text:
-            return {"reply": None, "tool_calls": [{"name": "get_room_status", "arguments": {"room": "study"}}]}
-
-        if "亮度" in text:
-            return {
-                "reply": None,
-                "tool_calls": [{"name": "set_light_brightness", "arguments": {"room": "study", "light": "main", "brightness": 128}}],
-            }
-
-        if "空调 26" in text or "空调调到26" in text:
-            return {
-                "reply": None,
-                "tool_calls": [{"name": "set_ac_temperature", "arguments": {"room": "bedroom", "climate": "ac", "temperature": 26}}],
-            }
-
-        if "写代码模式" in text:
-            return {"reply": None, "tool_calls": [{"name": "activate_scene", "arguments": {"scene": "coding_mode"}}]}
-
-        return {"reply": "你好，我在。请问有什么可以帮你？", "tool_calls": []}
+    def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ProviderResult:
+        return self._provider.generate(messages, tools)
 
 
 class LLMRouter:
-    def __init__(self, provider: Optional[LLMProvider] = None):
-        self._provider = provider or FakeLLMProvider()
+    def __init__(
+        self,
+        provider: Optional[BaseChatProvider] = None,
+        registry: Optional[ProviderRegistry] = None,
+        default_provider_id: Optional[str] = None,
+    ):
+        if provider is not None:
+            self._registry = ProviderRegistry()
+            self._registry.register(provider)
+            self._registry.set_default(provider.provider_id)
+        else:
+            self._registry = registry or create_default_registry()
+            if default_provider_id is not None:
+                self._registry.set_default(default_provider_id)
 
-    def route(self, text: str, context: Optional[dict[str, Any]] = None) -> LLMRouterResult:
+    def route(
+        self,
+        text: str,
+        context: Optional[dict[str, Any]] = None,
+        provider_id: Optional[str] = None,
+    ) -> LLMRouterResult:
         context = context or {}
         system_prompt = build_system_prompt(
             room_context=context.get("room"),
@@ -96,14 +89,19 @@ class LLMRouter:
             {"role": "user", "content": text},
         ]
 
+        provider = self._registry.route(provider_id)
+        if provider is None:
+            return LLMRouterResult(ok=False, type="error", reply=None, error="No enabled chat provider available")
+
         try:
-            raw = self._provider.generate(messages, get_tool_definitions())
+            result = provider.generate(messages, get_tool_definitions())
         except Exception as exc:
             return LLMRouterResult(ok=False, type="error", reply=None, error=f"Provider error: {exc}")
 
-        return self._parse_provider_output(raw)
+        return self._parse_provider_output(result)
 
-    def _parse_provider_output(self, raw: Any) -> LLMRouterResult:
+    def _parse_provider_output(self, result: ProviderResult) -> LLMRouterResult:
+        raw = result.raw
         if not isinstance(raw, dict):
             return LLMRouterResult(ok=False, type="error", reply=None, error="Provider output is not a dict")
 

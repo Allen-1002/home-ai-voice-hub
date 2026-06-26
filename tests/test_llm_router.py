@@ -1,6 +1,14 @@
 import pytest
 
 from app.llm.prompts import build_system_prompt
+from app.llm.providers import (
+    BaseChatProvider,
+    FakeChatProvider,
+    ProviderCapability,
+    ProviderError,
+    ProviderRegistry,
+    ProviderResult,
+)
 from app.llm.router import LLMProvider, LLMRouter, LLMRouterResult, ToolCall
 from app.llm.tools import BLOCKED_TOOL_NAMES, get_tool_definitions, is_allowed_tool, is_blocked_tool
 
@@ -8,9 +16,10 @@ from app.llm.tools import BLOCKED_TOOL_NAMES, get_tool_definitions, is_allowed_t
 class FixedProvider(LLMProvider):
     def __init__(self, response: dict):
         self._response = response
+        super().__init__(provider_id="fixed", model="fixed-model")
 
     def generate(self, messages, tools):
-        return self._response
+        return ProviderResult(raw=self._response, reply=self._response.get("reply"), tool_calls=self._response.get("tool_calls", []))
 
 
 def test_system_prompt_contains_safety_principles():
@@ -144,3 +153,85 @@ def test_tool_call_with_fake_completion_rejected():
     result = router.route("任意输入")
     assert result.ok is False
     assert result.type == "error"
+
+
+def test_registry_register_fake_provider():
+    registry = ProviderRegistry()
+    fake = FakeChatProvider(provider_id="test-fake")
+    registry.register(fake)
+    assert registry.get("test-fake") is fake
+
+
+def test_registry_duplicate_provider_id_raises():
+    registry = ProviderRegistry()
+    registry.register(FakeChatProvider(provider_id="dup"))
+    with pytest.raises(ProviderError):
+        registry.register(FakeChatProvider(provider_id="dup"))
+
+
+def test_registry_get_default_is_first_enabled():
+    registry = ProviderRegistry()
+    fake = FakeChatProvider(provider_id="first")
+    registry.register(fake)
+    assert registry.get_default() is fake
+
+
+def test_registry_route_by_id():
+    registry = ProviderRegistry()
+    registry.register(FakeChatProvider(provider_id="alpha"))
+    registry.register(FakeChatProvider(provider_id="beta"))
+    assert registry.route("beta").provider_id == "beta"
+
+
+def test_registry_route_missing_fallback_first_enabled():
+    registry = ProviderRegistry()
+    registry.register(FakeChatProvider(provider_id="alpha"))
+    registry.register(FakeChatProvider(provider_id="beta"))
+    assert registry.route("missing").provider_id == "alpha"
+
+
+def test_registry_list_by_capability():
+    registry = ProviderRegistry()
+    registry.register(FakeChatProvider(provider_id="chatty"))
+    providers = registry.list_by_capability(ProviderCapability.CHAT)
+    assert len(providers) == 1
+    assert providers[0].provider_id == "chatty"
+
+
+def test_registry_disabled_not_fallback():
+    registry = ProviderRegistry()
+    disabled = FakeChatProvider(provider_id="disabled")
+    disabled.enabled = False
+    enabled = FakeChatProvider(provider_id="enabled")
+    registry.register(disabled)
+    registry.register(enabled)
+    assert registry.get_first_enabled() is enabled
+
+
+def test_router_default_registry_handles_study_light():
+    router = LLMRouter()
+    result = router.route("打开书房灯")
+    assert result.ok is True
+    assert result.type == "tool_call"
+    assert result.tool_calls[0].name == "turn_on_light"
+
+
+def test_router_specified_provider_id():
+    registry = ProviderRegistry()
+    registry.register(FakeChatProvider(provider_id="fake"))
+    router = LLMRouter(registry=registry, default_provider_id="fake")
+    result = router.route("打开书房灯", provider_id="fake")
+    assert result.ok is True
+    assert result.tool_calls[0].name == "turn_on_light"
+
+
+def test_router_no_enabled_provider_returns_error():
+    registry = ProviderRegistry()
+    disabled = FakeChatProvider(provider_id="disabled")
+    disabled.enabled = False
+    registry.register(disabled)
+    router = LLMRouter(registry=registry)
+    result = router.route("你好")
+    assert result.ok is False
+    assert result.type == "error"
+    assert "No enabled chat provider" in result.error
