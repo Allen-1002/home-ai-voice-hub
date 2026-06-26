@@ -1,0 +1,104 @@
+# Phase 1 文字版 AI 中枢 MVP
+
+Phase 1 实现了一个文字输入的 AI 中枢闭环，用于在没有语音链路的情况下测试意图理解、权限判断、设备控制和状态校验。
+
+## 当前能力
+
+- 接收自然语言文字指令。
+- 由 LLM Router 解析意图并生成工具调用请求。
+- 通过 Policy Engine 判断风险。
+- 通过 Safe Tool Executor 调用 Home Assistant 并校验状态。
+- 返回适合语音播报的结构化响应。
+
+## 当前限制
+
+- 使用 `FakeChatProvider`，尚未接入真实大模型。
+- 未实现 STT、TTS、语音节点、手机入口。
+- 未实现多节点上下文隔离和持久化存储。
+- 高风险动作不会直接执行。
+
+## API
+
+### GET /health
+
+健康检查接口，不依赖 HA_TOKEN 或 OPENAI_API_KEY。
+
+```bash
+curl http://localhost:8088/health
+```
+
+响应：
+
+```json
+{
+  "ok": true,
+  "service": "home-ai-voice-hub",
+  "env": "development"
+}
+```
+
+### POST /api/command
+
+文字指令入口。
+
+请求字段：
+
+- `text`（必填）：用户自然语言指令。
+- `source`：请求来源，默认 `web`。
+- `satellite_id`：卫星节点 ID，可选。
+- `room`：当前房间上下文，可选。
+
+示例请求：
+
+```bash
+curl -X POST http://localhost:8088/api/command \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "打开书房灯",
+    "source": "web",
+    "satellite_id": "test_phone",
+    "room": "study"
+  }'
+```
+
+响应：
+
+```json
+{
+  "ok": true,
+  "request_id": "req_abc123",
+  "reply": "灯已操作，请确认状态。",
+  "actions": [
+    {
+      "tool": "turn_on_light",
+      "target": "light.study_main",
+      "status": "confirmed",
+      "message": "Light 'main' in 'study' is on"
+    }
+  ],
+  "need_confirm": false,
+  "error": null
+}
+```
+
+## 本地运行
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8088
+```
+
+## 测试
+
+```bash
+python3 -m pytest -q
+python3 -m compileall app
+```
+
+## 下一步
+
+- 在配置中接入真实 LLM Provider（OpenAI-compatible）。
+- 实现 STT / TTS 语音链路。
+- 接入手机临时入口。
