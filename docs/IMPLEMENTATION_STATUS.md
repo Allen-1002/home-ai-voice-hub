@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 1: Service Skeleton
+Phase 1 / Stage 2: Home Assistant Client and Mapping
 
 ## Completed
 
@@ -15,6 +15,12 @@ Phase 1 / Stage 1: Service Skeleton
 - `requirements.txt` with minimal dependencies
 - `Dockerfile` and `docker-compose.yml` for containerized deployment
 - Health-check tests (`tests/test_command_flow.py`)
+- Home Assistant REST Client (`app/ha/client.py`)
+- Device Mapper (`app/ha/mapper.py`)
+- Scene/script mapping (`config/scenes.yaml`)
+- Device mapping (`config/devices.yaml`)
+- State Checker (`app/ha/state_checker.py`)
+- HA client, mapper, and state checker tests
 
 ## Pending
 
@@ -24,23 +30,20 @@ Phase 1 / Stage 1: Service Skeleton
 - Assistant prompts (`app/llm/prompts.py`)
 - Tool Executor
 - Policy Engine (`app/core/policy.py`)
-- Home Assistant Client (`app/ha/client.py`)
-- Device Mapper (`app/ha/mapper.py`)
-- State Checker (`app/ha/state_checker.py`)
 - Audit Logger (`app/core/logger.py`)
 - SQLite storage (`app/storage/`)
 
 ## Test Commands
 
 ```bash
-python -m pytest
-python -m compileall app
+python3 -m pytest
+python3 -m compileall app
 ```
 
 ## Latest Commit
 
-- Stage 1 commit hash: `c07b0b0`
+- Stage 2 commit hash: `7533f54`
 
 ## Next Stage
 
-Implement Home Assistant Client, Device Mapper, and State Checker.
+Implement Policy Engine and safe Tool Executor.

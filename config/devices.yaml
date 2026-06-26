@@ -1,0 +1,25 @@
+rooms:
+  study:
+    name: 书房
+    lights:
+      main: light.study_main
+      desk: light.study_desk
+    sensors:
+      motion: binary_sensor.study_motion
+      temperature: sensor.study_temperature
+
+  bedroom:
+    name: 卧室
+    lights:
+      main: light.bedroom_main
+      night: light.bedroom_night
+    climate:
+      ac: climate.bedroom_ac
+
+  living_room:
+    name: 客厅
+    lights:
+      main: light.living_room_main
+    sensors:
+      motion: binary_sensor.living_room_motion
+      temperature: sensor.living_room_temperature

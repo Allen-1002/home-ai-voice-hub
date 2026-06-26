@@ -4,5 +4,6 @@ httpx
 pydantic
 pydantic-settings
 python-dotenv
+PyYAML
 pytest
 pytest-asyncio

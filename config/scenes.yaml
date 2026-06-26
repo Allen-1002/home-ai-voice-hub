@@ -1,0 +1,26 @@
+scenes:
+  sleep_mode:
+    name: 睡眠模式
+    ha_entity: scene.sleep_mode
+    risk: low
+
+  coding_mode:
+    name: 写代码模式
+    ha_entity: scene.coding_mode
+    risk: low
+
+  movie_mode:
+    name: 观影模式
+    ha_entity: scene.movie_mode
+    risk: low
+
+  leave_home:
+    name: 离家模式
+    ha_entity: scene.leave_home
+    risk: medium
+
+scripts:
+  check_home_status:
+    name: 检查家庭状态
+    ha_entity: script.check_home_status
+    risk: low
