@@ -72,10 +72,13 @@ class LLMRouter:
         else:
             self._registry = registry or create_default_registry()
             if default_provider_id is not None:
-                self._registry.set_default(default_provider_id)
+                if self._registry.get(default_provider_id) is not None:
+                    self._registry.set_default(default_provider_id)
             elif registry is None:
                 settings = get_settings()
-                self._registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
+                target = settings.LLM_DEFAULT_PROVIDER_ID or "fake"
+                if self._registry.get(target) is not None:
+                    self._registry.set_default(target)
 
     def route(
         self,

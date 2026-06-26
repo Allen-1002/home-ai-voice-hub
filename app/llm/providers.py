@@ -154,7 +154,7 @@ class OpenAICompatibleChatProvider(BaseChatProvider):
 
     def generate(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> ProviderResult:
         if not self._api_key:
-            raise ProviderError("OPENAI_API_KEY is not configured")
+            raise ProviderError("API key is not configured")
 
         openai_tools = self._convert_tools(tools)
         client = self._get_client()
@@ -296,7 +296,7 @@ def create_default_registry(settings: Optional[Settings] = None) -> ProviderRegi
     registry = ProviderRegistry()
     registry.register(FakeChatProvider(provider_id="fake", model="fake-chat"))
 
-    if settings.LLM_PROVIDER == "openai_compatible":
+    if settings.LLM_PROVIDER == "openai_compatible" and settings.OPENAI_API_KEY:
         try:
             registry.register(
                 OpenAICompatibleChatProvider(
@@ -306,11 +306,11 @@ def create_default_registry(settings: Optional[Settings] = None) -> ProviderRegi
             )
         except Exception:
             pass
-        if settings.LLM_DEFAULT_PROVIDER_ID == settings.OPENAI_COMPATIBLE_PROVIDER_ID:
-            registry.set_default(settings.OPENAI_COMPATIBLE_PROVIDER_ID)
-        else:
-            registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
-    else:
-        registry.set_default(settings.LLM_DEFAULT_PROVIDER_ID)
+
+    default_id = settings.LLM_DEFAULT_PROVIDER_ID or "fake"
+    if registry.get(default_id) is not None:
+        registry.set_default(default_id)
+    elif registry.get("fake") is not None:
+        registry.set_default("fake")
 
     return registry

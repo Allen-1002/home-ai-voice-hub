@@ -55,7 +55,7 @@ def test_missing_api_key_raises():
     )
     with pytest.raises(ProviderError) as exc_info:
         provider.generate([{"role": "user", "content": "hello"}], [])
-    assert "OPENAI_API_KEY" in str(exc_info.value)
+    assert "API key" in str(exc_info.value)
 
 
 def test_plain_reply_parsed():

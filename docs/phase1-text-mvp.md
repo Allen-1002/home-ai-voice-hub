@@ -32,6 +32,13 @@ OPENAI_MODEL=gpt-5.5
 OPENAI_TIMEOUT=30
 ```
 
+例如接入 DeepSeek：
+
+```bash
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-v4-flash
+```
+
 然后重新启动服务。
 
 切换回 fake：
@@ -42,6 +49,24 @@ LLM_DEFAULT_PROVIDER_ID=fake
 ```
 
 真实 provider 仍会经过 Policy Engine、Tool Executor 和 State Checker，不会直接执行 Home Assistant 操作。
+
+## DeepSeek 真实模型冒烟测试
+
+配置好 `.env` 后，运行：
+
+```bash
+python3 scripts/smoke_deepseek_provider.py
+```
+
+该脚本仅测试：
+
+- 模型能否返回普通回复
+- 模型能否返回工具调用
+- 模型对高风险指令是否拒绝
+
+不调用 ToolExecutor、不调用 Home Assistant、不执行真实设备控制、不输出完整 API key。
+
+**注意**：`.env` 必须被 `.gitignore` 忽略，严禁提交。真实 API key 不要写入 `.env.example`、文档、测试或源码。公网部署时必须加鉴权，不要裸奔。
 
 ## API
 
