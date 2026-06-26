@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 4.5: Chat Provider Abstraction
+Phase 1 / Stage 5: Text Command Control Flow
 
 ## Completed
 
@@ -32,14 +32,16 @@ Phase 1 / Stage 4.5: Chat Provider Abstraction
 - ProviderRegistry with provider_id routing and fallback
 - LLM Router and tool call validation (`app/llm/router.py`)
 - LLM Router tests
+- `/api/command` text command endpoint (`app/api/command.py`)
+- CommandService flow connecting LLM Router, Policy, Executor, HA Client
+- Command API and flow tests
 
 ## Pending
 
-- `/api/command` text command endpoint
 - Real LLM provider integration
 - STT/TTS/Vision provider
 - Full Audit Logger integration
-- End-to-end command flow tests
+- End-to-end real device tests
 - SQLite storage (`app/storage/`)
 
 ## Test Commands
@@ -51,8 +53,8 @@ python3 -m compileall app
 
 ## Latest Commit
 
-- Stage 4.5 commit hash: `711426f`
+- Stage 5 commit hash: `a48ee5b`
 
 ## Next Stage
 
-Implement `/api/command` text command control flow.
+Add documentation and usage notes for Phase 1, or integrate a real LLM provider behind configuration flag.
