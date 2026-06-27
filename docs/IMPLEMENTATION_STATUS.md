@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 9.2: Command Chain Diagnostics
+Phase 1 / Stage 9.3: Single Light Command Stability Check
 
 ## Current Snapshot
 
@@ -50,6 +50,7 @@ Phase 1 / Stage 9.2: Command Chain Diagnostics
 - `config/devices.local.example.yaml` placeholder
 - Single light HA timing diagnostics (`scripts/diagnose_single_light_ha.py`)
 - Command chain diagnostics (`scripts/diagnose_command_chain.py`)
+- Single light command stress test (`scripts/stress_single_light_command.py`)
 
 ## Test Commands
 
@@ -60,11 +61,11 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-119 passed
+124 passed
 
 ## Latest Commit
 
-- Stage 9.2 commit hash: `3158919`
+- Stage 9.3 commit hash: `7971b96`
 
 ## Known Constraints
 
@@ -81,7 +82,7 @@ python3 -m compileall app
 
 ## Next Work Queue
 
-1. Investigate why the original `scripts/smoke_single_light_command.py` occasionally reports HTTP 500 for `turn_off_light` while `diagnose_command_chain.py` succeeds.
+1. Decide whether to add a single retry with short back-off in `HomeAssistantClient` for transient timeouts, or keep strict fail-fast and rely on higher `HA_TIMEOUT`.
 2. Implement STT / TTS pipeline and `/api/voice`.
 3. Build a temporary mobile web entry.
 4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
@@ -102,9 +103,11 @@ python3 -m compileall app
 - Added `scripts/diagnose_single_light_ha.py` for direct HA REST API timing diagnostics (bypasses LLM / ToolExecutor).
 - Documented how to interpret diagnosis conclusions and emphasized not treating HTTP 500 as success before root cause is clear.
 - Verified direct HA service calls for both `turn_on` and `turn_off` succeed and state confirms within milliseconds when `HA_TIMEOUT=15`.
-- Added `scripts/diagnose_command_chain.py` to walk through `/api/command` step-by-step (mapper, router, executor, before/after state, final response).
-- Re-ran both fake and configured providers end-to-end for `打开书房灯` / `关闭书房灯`; both succeeded with `confirmed` status and matching `/api/command` response.
-- Updated docs with command chain diagnostic usage.
+- Updated `.env.example` to recommend `HA_TIMEOUT=15` for real HA integration.
+- Added `scripts/stress_single_light_command.py` for repeated off-\u003eon cycles through `/api/command`.
+- Documented stress test usage and emphasized reporting failures honestly rather than treating timeouts/HTTP 500 as success.
+- Stress test with `--cycles 3` stopped at cycle 1 `关闭书房灯` due to `HomeAssistantTimeoutError` after ~15s, matching current HA/network instability.
+- No core logic changed; success criteria remain strict.
 - Verified `turn_on_light` works end-to-end through DeepSeek LLM → Policy → Executor → HA for the single study light.
 - Noted `turn_off_light` returns HTTP 500 from HA for the target Yeelight device; failure is reported without leaking secrets.
 

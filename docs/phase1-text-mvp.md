@@ -195,7 +195,7 @@ cp .env.example .env
 ```bash
 HA_BASE_URL=http://你的HA地址:8123
 HA_TOKEN=你的HA长期访问令牌
-HA_TIMEOUT=5
+HA_TIMEOUT=15
 
 DEVICES_CONFIG_PATH=config/devices.local.yaml
 SCENES_CONFIG_PATH=config/scenes.yaml
@@ -289,13 +289,25 @@ PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "打开书房灯" 
 
 通过对比这些字段，可以定位不一致发生在 router、executor 还是 `/api/command` 封装层。
 
-12. 安全提醒：
+12. 稳定性压测（单灯 off → on 循环）：
+
+```bash
+# 默认 3 个循环，dry-run
+PYTHONPATH=. python3 scripts/stress_single_light_command.py
+
+# 真实执行
+PYTHONPATH=. python3 scripts/stress_single_light_command.py --execute --cycles 3
+```
+
+该脚本每次记录 status_code、ok、reply、final_state、elapsed_seconds，遇到失败立即停。如果某一步因 HA 响应慢而超时，elapsed_seconds 会接近 `HA_TIMEOUT`。此时应先检查 HA/网络状态，再考虑进一步提高 `HA_TIMEOUT`，而不是把错误当成功。
+
+13. 安全提醒：
 
 - 不要公网裸奔。
 - 远程访问走 VPN。
 - 不要测试门锁、插座、NAS、路由器、安防。
 - 如果状态未确认，不要当作成功。
-- 如果设备响应较慢，可适当提高 `HA_TIMEOUT`。
+- 如果设备响应较慢，可适当提高 `HA_TIMEOUT`，建议从 15 秒开始。
 
 ## 本地运行
 

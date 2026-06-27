@@ -172,6 +172,42 @@ def test_diagnose_command_chain_does_not_leak_token():
     assert "secret_token_abc123" not in result.stdout
 
 
+def test_stress_single_light_command_exists():
+    script = PROJECT_ROOT / "scripts" / "stress_single_light_command.py"
+    assert script.exists()
+
+
+def test_stress_single_light_command_import_does_not_run_network_request():
+    script = PROJECT_ROOT / "scripts" / "stress_single_light_command.py"
+    spec_name = "stress_single_light_command"
+    importlib = __import__("importlib.util")
+    spec = importlib.util.spec_from_file_location(spec_name, script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert hasattr(module, "main")
+
+
+def test_stress_single_light_command_dry_run():
+    result = _run_script(["scripts/stress_single_light_command.py"])
+    assert result.returncode == 0
+    assert "DRY-RUN" in result.stdout
+
+
+def test_stress_single_light_command_requires_execute():
+    result = _run_script(["scripts/stress_single_light_command.py"])
+    assert result.returncode == 0
+    assert "execute: False" in result.stdout
+
+
+def test_stress_single_light_command_does_not_leak_token():
+    result = _run_script(
+        ["scripts/stress_single_light_command.py"],
+        extra_env={"HA_TOKEN": "secret_token_abc123"},
+    )
+    assert result.returncode == 0
+    assert "secret_token_abc123" not in result.stdout
+
+
 def test_local_config_files_are_ignored():
     gitignore = PROJECT_ROOT / ".gitignore"
     content = gitignore.read_text(encoding="utf-8")
