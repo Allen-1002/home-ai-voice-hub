@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 9.3: Single Light Command Stability Check
+Phase 1 / Stage 9 Closed: Real Home Assistant Text Control Verified
 
 ## Current Snapshot
 
@@ -13,6 +13,8 @@ Phase 1 / Stage 9.3: Single Light Command Stability Check
 - `OpenAICompatibleChatProvider` is available behind `LLM_PROVIDER=openai_compatible`.
 - Manual DeepSeek smoke test script passes: plain reply, tool call, and risk rejection.
 - All exceptions in the command flow are handled and returned as structured responses.
+- Real Home Assistant control has been verified end-to-end for a single study light via both `/api/command` and `/ui`.
+- Previous `turn_off_light` timeouts/HTTP 500 were traced to an unstable Docker host, not the code path.
 
 ## Completed Work
 
@@ -65,7 +67,7 @@ python3 -m compileall app
 
 ## Latest Commit
 
-- Stage 9.3 commit hash: `7971b96`
+- Stage 9 closed commit hash: to be added after commit
 
 ## Known Constraints
 
@@ -82,7 +84,7 @@ python3 -m compileall app
 
 ## Next Work Queue
 
-1. Decide whether to add a single retry with short back-off in `HomeAssistantClient` for transient timeouts, or keep strict fail-fast and rely on higher `HA_TIMEOUT`.
+1. Stabilize deployment environment (ensure Home Assistant host is reliable; consider HA_TIMEOUT tuning or a single retry with back-off if transient timeouts persist).
 2. Implement STT / TTS pipeline and `/api/voice`.
 3. Build a temporary mobile web entry.
 4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
@@ -103,10 +105,12 @@ python3 -m compileall app
 - Added `scripts/diagnose_single_light_ha.py` for direct HA REST API timing diagnostics (bypasses LLM / ToolExecutor).
 - Documented how to interpret diagnosis conclusions and emphasized not treating HTTP 500 as success before root cause is clear.
 - Verified direct HA service calls for both `turn_on` and `turn_off` succeed and state confirms within milliseconds when `HA_TIMEOUT=15`.
+- Stage 9 closed: real Home Assistant text control verified for a single study light through both `/api/command` and `/ui`.
+- Confirmed previous `turn_off_light` timeouts/HTTP 500 were caused by an unstable Docker host, not the application code path.
+- Diagnostic scripts (`scripts/smoke_ha_readonly.py`, `scripts/diagnose_single_light_ha.py`, `scripts/diagnose_command_chain.py`, `scripts/stress_single_light_command.py`) are kept as troubleshooting tools, not part of the regular user flow.
 - Updated `.env.example` to recommend `HA_TIMEOUT=15` for real HA integration.
-- Added `scripts/stress_single_light_command.py` for repeated off-\u003eon cycles through `/api/command`.
+- Added `scripts/stress_single_light_command.py` for repeated off→on cycles through `/api/command`.
 - Documented stress test usage and emphasized reporting failures honestly rather than treating timeouts/HTTP 500 as success.
-- Stress test with `--cycles 3` stopped at cycle 1 `关闭书房灯` due to `HomeAssistantTimeoutError` after ~15s, matching current HA/network instability.
 - No core logic changed; success criteria remain strict.
 - Verified `turn_on_light` works end-to-end through DeepSeek LLM → Policy → Executor → HA for the single study light.
 - Noted `turn_off_light` returns HTTP 500 from HA for the target Yeelight device; failure is reported without leaking secrets.

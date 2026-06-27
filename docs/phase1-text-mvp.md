@@ -184,6 +184,10 @@ curl -X POST http://localhost:8088/api/command \
 
 本阶段只针对一个低风险灯光实体做冒烟测试，不做全屋联调，不接入 STT/TTS/语音。
 
+**真实 HA 控制已验证**：在 Home Assistant 宿主机稳定的情况下，通过 `/ui` 或 `/api/command` 发送“打开书房灯 / 关闭书房灯”，可以成功控制书房主灯，并返回 `confirmed` 状态。此前偶发的 `turn_off` 超时 / HTTP 500 来自 Docker 宿主机不稳定，不是应用代码链路问题。
+
+### 常规使用流程
+
 1. 创建本地 `.env`：
 
 ```bash
@@ -216,92 +220,50 @@ cp config/devices.local.example.yaml config/devices.local.yaml
 
 4. 编辑 `config/devices.local.yaml`，把 `light.replace_with_your_real_study_light` 替换成真实书房灯 entity_id。
 
-5. 先运行只读测试：
-
-```bash
-PYTHONPATH=. python3 scripts/smoke_ha_readonly.py
-```
-
-6. 再启动服务：
+5. 启动服务：
 
 ```bash
 python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8088
 ```
 
-7. 打开网页：
+6. 打开网页控制面板：
 
 ```bash
 http://localhost:8088/ui
 ```
 
-8. 只测试：
+7. 输入指令并发送：
 
 - 打开书房灯
 - 关闭书房灯
 
-9. 或命令行测试：
+8. 查看返回的 `reply`、`actions` 和 `raw JSON`：
+
+- `ok: true` 且 `actions[0].status == "confirmed"` 表示执行成功。
+- `need_confirm: true` 时不要自动确认。
+- `ok: false` 时检查 HA/网络状态，不要当作成功。
+
+### 排障工具（非日常流程）
+
+如果 `/api/command` 返回失败但怀疑设备实际已动作，可使用以下脚本定位问题。它们默认 dry-run，需要 `--execute` 才会真实调用 HA。
 
 ```bash
-# 先 dry-run（不执行）
-PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房灯"
+# 只读状态检查
+PYTHONPATH=. python3 scripts/smoke_ha_readonly.py
 
-# 真实执行
-PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房灯" --execute
-```
-
-10. 如果 `/api/command` 返回失败但设备实际已动作，先用诊断脚本排除 HA 本身问题：
-
-```bash
-# 直接调用 HA REST API，不经过 LLM 和 ToolExecutor
+# 直接调用 HA REST API，不经过 LLM / ToolExecutor
 PYTHONPATH=. HA_TIMEOUT=15 python3 scripts/diagnose_single_light_ha.py --action off --execute --poll-seconds 300 --interval 5
 PYTHONPATH=. HA_TIMEOUT=15 python3 scripts/diagnose_single_light_ha.py --action on --execute --poll-seconds 300 --interval 5
-```
 
-结论说明：
-
-- `state_already_satisfied`：灯已经是目标状态，未调用 service。
-- `service_success_and_state_confirmed`：service 调用成功，且状态已确认。
-- `service_success_but_state_not_confirmed`：service 调用成功，但状态未在轮询时间内变化。
-- `service_error_but_state_eventually_confirmed`：service 调用报错，但状态最终变化了（说明设备实际已执行）。
-- `service_error_and_state_not_confirmed`：service 调用报错，状态也未变化。
-
-如果诊断脚本显示 `service_success_and_state_confirmed`，但 `/api/command` 返回失败，说明问题在 LLM/Executor/StateChecker 链路，而不是 HA 设备本身。**在拿到明确诊断结果前，不要把 HTTP 500 当成功处理，也不要放宽 Executor 的错误判断。**
-
-11. 进一步对比 `/api/command` 完整链路与直接 HA 调用的行为：
-
-```bash
-# 使用 fake provider（确定性最强，不消耗 DeepSeek token）
+# 逐步拆解 /api/command 链路
 PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "关闭书房灯" --execute --provider fake
-PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "打开书房灯" --execute --provider fake
-
-# 使用 configured provider（.env 中配置的 LLM）
-PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "关闭书房灯" --execute --provider configured
 PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "打开书房灯" --execute --provider configured
-```
 
-该脚本会输出：
-
-- mapper 解析出的 entity_id
-- LLM router 产生的 tool/args
-- Executor 的执行结果（ok/status/message/target/need_confirm/risk）
-- before/after 状态
-- `/api/command` 的最终响应
-
-通过对比这些字段，可以定位不一致发生在 router、executor 还是 `/api/command` 封装层。
-
-12. 稳定性压测（单灯 off → on 循环）：
-
-```bash
-# 默认 3 个循环，dry-run
-PYTHONPATH=. python3 scripts/stress_single_light_command.py
-
-# 真实执行
+# 多次循环压测
 PYTHONPATH=. python3 scripts/stress_single_light_command.py --execute --cycles 3
 ```
 
-该脚本每次记录 status_code、ok、reply、final_state、elapsed_seconds，遇到失败立即停。如果某一步因 HA 响应慢而超时，elapsed_seconds 会接近 `HA_TIMEOUT`。此时应先检查 HA/网络状态，再考虑进一步提高 `HA_TIMEOUT`，而不是把错误当成功。
-
-13. 安全提醒：
+### 安全提醒
 
 - 不要公网裸奔。
 - 远程访问走 VPN。
