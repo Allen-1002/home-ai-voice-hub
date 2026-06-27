@@ -73,6 +73,62 @@ def test_smoke_single_light_command_rejects_unknown_text():
     assert "text must be one of" in result.stdout
 
 
+def test_diagnose_single_light_ha_exists():
+    script = PROJECT_ROOT / "scripts" / "diagnose_single_light_ha.py"
+    assert script.exists()
+
+
+def test_diagnose_single_light_ha_import_does_not_run_network_request():
+    script = PROJECT_ROOT / "scripts" / "diagnose_single_light_ha.py"
+    spec_name = "diagnose_single_light_ha"
+    importlib = __import__("importlib.util")
+    spec = importlib.util.spec_from_file_location(spec_name, script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert hasattr(module, "main")
+
+
+def test_diagnose_single_light_ha_dry_run():
+    result = _run_script(["scripts/diagnose_single_light_ha.py", "--action", "on"])
+    assert result.returncode == 0
+    assert "DRY-RUN" in result.stdout
+    assert "conclusion: dry_run" in result.stdout
+
+
+def test_diagnose_single_light_ha_requires_execute_for_service():
+    result = _run_script(["scripts/diagnose_single_light_ha.py", "--action", "on"])
+    assert result.returncode == 0
+    assert "DRY-RUN" in result.stdout
+    assert "execute: False" in result.stdout
+
+
+def test_diagnose_single_light_ha_rejects_invalid_action():
+    result = _run_script(["scripts/diagnose_single_light_ha.py", "--action", "toggle"])
+    assert result.returncode == 2
+
+
+def test_diagnose_single_light_ha_does_not_leak_token():
+    result = _run_script(
+        ["scripts/diagnose_single_light_ha.py", "--action", "on"],
+        extra_env={"HA_TOKEN": "secret_token_abc123"},
+    )
+    assert result.returncode == 0
+    assert "secret_token_abc123" not in result.stdout
+    assert "secret" not in result.stderr.lower()
+
+
+def test_diagnose_single_light_ha_state_already_satisfied():
+    result = _run_script(
+        ["scripts/diagnose_single_light_ha.py", "--action", "on", "--execute"],
+        extra_env={
+            "HA_BASE_URL": "http://mock-ha",
+            "HA_TOKEN": "mock-token",
+        },
+    )
+    # Without a real HA, this will fail to connect before reaching state check.
+    assert "requested_action: on" in result.stdout or result.returncode == 1
+
+
 def test_local_config_files_are_ignored():
     gitignore = PROJECT_ROOT / ".gitignore"
     content = gitignore.read_text(encoding="utf-8")

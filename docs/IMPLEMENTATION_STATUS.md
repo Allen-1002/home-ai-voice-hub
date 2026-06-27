@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 9: Real Home Assistant Single Light LAN Smoke Test
+Phase 1 / Stage 9.1: Single Light Home Assistant Timing Diagnostics
 
 ## Current Snapshot
 
@@ -48,6 +48,7 @@ Phase 1 / Stage 9: Real Home Assistant Single Light LAN Smoke Test
 - Read-only HA smoke script (`scripts/smoke_ha_readonly.py`)
 - Single light command smoke script (`scripts/smoke_single_light_command.py`)
 - `config/devices.local.example.yaml` placeholder
+- Single light HA timing diagnostics (`scripts/diagnose_single_light_ha.py`)
 
 ## Test Commands
 
@@ -58,11 +59,11 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-106 passed
+113 passed
 
 ## Latest Commit
 
-- Stage 9 commit hash: `e920af9`
+- Stage 9.1 commit hash: `7a2fb6a`
 
 ## Known Constraints
 
@@ -79,7 +80,7 @@ python3 -m compileall app
 
 ## Next Work Queue
 
-1. Investigate why `turn_off_light` returns HTTP 500 for the target Yeelight device and decide whether to add retry/back-off or state-polling adjustments.
+1. Compare `scripts/diagnose_single_light_ha.py` results with `/api/command` results to determine whether HTTP 500 / failures are caused by HA service latency, StateChecker timing, or httpx timeout.
 2. Implement STT / TTS pipeline and `/api/voice`.
 3. Build a temporary mobile web entry.
 4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
@@ -97,7 +98,10 @@ python3 -m compileall app
 - Added `config/devices.local.example.yaml` and updated `.gitignore` to ignore `config/*.local.yaml`.
 - Added `scripts/smoke_ha_readonly.py` for read-only HA connectivity and state checks.
 - Added `scripts/smoke_single_light_command.py` for dry-run / execute single light control smoke tests.
-- Verified read-only HA smoke test passes against the real LAN HA instance.
+- Added `scripts/diagnose_single_light_ha.py` for direct HA REST API timing diagnostics (bypasses LLM / ToolExecutor).
+- Documented how to interpret diagnosis conclusions and emphasized not treating HTTP 500 as success before root cause is clear.
+- Verified direct HA service calls for both `turn_on` and `turn_off` succeed and state confirms within milliseconds when `HA_TIMEOUT=15`.
+- `turn_off_light` through `/api/command` still returns HTTP 500; investigation pending.
 - Verified `turn_on_light` works end-to-end through DeepSeek LLM → Policy → Executor → HA for the single study light.
 - Noted `turn_off_light` returns HTTP 500 from HA for the target Yeelight device; failure is reported without leaking secrets.
 

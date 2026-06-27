@@ -249,7 +249,25 @@ PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房�
 PYTHONPATH=. python3 scripts/smoke_single_light_command.py --text "打开书房灯" --execute
 ```
 
-10. 安全提醒：
+10. 如果 `/api/command` 返回失败但设备实际已动作，先用诊断脚本排除 HA 本身问题：
+
+```bash
+# 直接调用 HA REST API，不经过 LLM 和 ToolExecutor
+PYTHONPATH=. HA_TIMEOUT=15 python3 scripts/diagnose_single_light_ha.py --action off --execute --poll-seconds 300 --interval 5
+PYTHONPATH=. HA_TIMEOUT=15 python3 scripts/diagnose_single_light_ha.py --action on --execute --poll-seconds 300 --interval 5
+```
+
+结论说明：
+
+- `state_already_satisfied`：灯已经是目标状态，未调用 service。
+- `service_success_and_state_confirmed`：service 调用成功，且状态已确认。
+- `service_success_but_state_not_confirmed`：service 调用成功，但状态未在轮询时间内变化。
+- `service_error_but_state_eventually_confirmed`：service 调用报错，但状态最终变化了（说明设备实际已执行）。
+- `service_error_and_state_not_confirmed`：service 调用报错，状态也未变化。
+
+如果诊断脚本显示 `service_success_and_state_confirmed`，但 `/api/command` 返回失败，说明问题在 LLM/Executor/StateChecker 链路，而不是 HA 设备本身。**在拿到明确诊断结果前，不要把 HTTP 500 当成功处理，也不要放宽 Executor 的错误判断。**
+
+11. 安全提醒：
 
 - 不要公网裸奔。
 - 远程访问走 VPN。
