@@ -243,6 +243,22 @@ http://localhost:8088/ui
 - `need_confirm: true` 时不要自动确认。
 - `ok: false` 时检查 HA/网络状态，不要当作成功。
 
+### 部署前检查清单
+
+在把服务交给日常使用前，确认以下事项：
+
+- [ ] Home Assistant 宿主机正常运行（CPU/内存/磁盘无异常）。
+- [ ] Home Assistant Docker/服务已启动且可访问。
+- [ ] 目标灯在 HA 中可手动控制。
+- [ ] 本服务 `python3 -m uvicorn app.main:app` 已启动。
+- [ ] `curl http://localhost:8088/health` 返回 `{"ok": true}`。
+- [ ] 浏览器打开 `http://localhost:8088/ui` 能看到控制面板。
+- [ ] `.env` 已正确配置，且**未提交到 git**。
+- [ ] `config/devices.local.yaml` 已配置真实 entity_id，且**未提交到 git**。
+- [ ] 没有真实 token、API key、家庭设备完整清单被意外加入 git。
+
+如果以上任一项失败，先修复再使用，不要扩大测试范围。
+
 ### 排障工具（非日常流程）
 
 如果 `/api/command` 返回失败但怀疑设备实际已动作，可使用以下脚本定位问题。它们默认 dry-run，需要 `--execute` 才会真实调用 HA。
@@ -289,5 +305,6 @@ python3 -m compileall app
 
 ## 下一步
 
-- 实现 STT / TTS 语音链路。
+- 先稳定 Home Assistant 宿主机/网络环境。
+- 然后实现 STT / TTS 语音链路。
 - 接入手机临时入口。
