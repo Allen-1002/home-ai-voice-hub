@@ -2,7 +2,7 @@
 
 ## Current Phase
 
-Phase 1 / Stage 9.1: Single Light Home Assistant Timing Diagnostics
+Phase 1 / Stage 9.2: Command Chain Diagnostics
 
 ## Current Snapshot
 
@@ -49,6 +49,7 @@ Phase 1 / Stage 9.1: Single Light Home Assistant Timing Diagnostics
 - Single light command smoke script (`scripts/smoke_single_light_command.py`)
 - `config/devices.local.example.yaml` placeholder
 - Single light HA timing diagnostics (`scripts/diagnose_single_light_ha.py`)
+- Command chain diagnostics (`scripts/diagnose_command_chain.py`)
 
 ## Test Commands
 
@@ -59,11 +60,11 @@ python3 -m compileall app
 
 ## Latest Test Result
 
-113 passed
+119 passed
 
 ## Latest Commit
 
-- Stage 9.1 commit hash: `7a2fb6a`
+- Stage 9.2 commit hash: `3158919`
 
 ## Known Constraints
 
@@ -80,7 +81,7 @@ python3 -m compileall app
 
 ## Next Work Queue
 
-1. Compare `scripts/diagnose_single_light_ha.py` results with `/api/command` results to determine whether HTTP 500 / failures are caused by HA service latency, StateChecker timing, or httpx timeout.
+1. Investigate why the original `scripts/smoke_single_light_command.py` occasionally reports HTTP 500 for `turn_off_light` while `diagnose_command_chain.py` succeeds.
 2. Implement STT / TTS pipeline and `/api/voice`.
 3. Build a temporary mobile web entry.
 4. Evaluate whether to migrate provider abstractions to `app/ai/` after voice and multi-model requirements are clearer.
@@ -101,7 +102,9 @@ python3 -m compileall app
 - Added `scripts/diagnose_single_light_ha.py` for direct HA REST API timing diagnostics (bypasses LLM / ToolExecutor).
 - Documented how to interpret diagnosis conclusions and emphasized not treating HTTP 500 as success before root cause is clear.
 - Verified direct HA service calls for both `turn_on` and `turn_off` succeed and state confirms within milliseconds when `HA_TIMEOUT=15`.
-- `turn_off_light` through `/api/command` still returns HTTP 500; investigation pending.
+- Added `scripts/diagnose_command_chain.py` to walk through `/api/command` step-by-step (mapper, router, executor, before/after state, final response).
+- Re-ran both fake and configured providers end-to-end for `打开书房灯` / `关闭书房灯`; both succeeded with `confirmed` status and matching `/api/command` response.
+- Updated docs with command chain diagnostic usage.
 - Verified `turn_on_light` works end-to-end through DeepSeek LLM → Policy → Executor → HA for the single study light.
 - Noted `turn_off_light` returns HTTP 500 from HA for the target Yeelight device; failure is reported without leaking secrets.
 

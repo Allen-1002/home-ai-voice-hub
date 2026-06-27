@@ -267,7 +267,29 @@ PYTHONPATH=. HA_TIMEOUT=15 python3 scripts/diagnose_single_light_ha.py --action 
 
 如果诊断脚本显示 `service_success_and_state_confirmed`，但 `/api/command` 返回失败，说明问题在 LLM/Executor/StateChecker 链路，而不是 HA 设备本身。**在拿到明确诊断结果前，不要把 HTTP 500 当成功处理，也不要放宽 Executor 的错误判断。**
 
-11. 安全提醒：
+11. 进一步对比 `/api/command` 完整链路与直接 HA 调用的行为：
+
+```bash
+# 使用 fake provider（确定性最强，不消耗 DeepSeek token）
+PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "关闭书房灯" --execute --provider fake
+PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "打开书房灯" --execute --provider fake
+
+# 使用 configured provider（.env 中配置的 LLM）
+PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "关闭书房灯" --execute --provider configured
+PYTHONPATH=. python3 scripts/diagnose_command_chain.py --text "打开书房灯" --execute --provider configured
+```
+
+该脚本会输出：
+
+- mapper 解析出的 entity_id
+- LLM router 产生的 tool/args
+- Executor 的执行结果（ok/status/message/target/need_confirm/risk）
+- before/after 状态
+- `/api/command` 的最终响应
+
+通过对比这些字段，可以定位不一致发生在 router、executor 还是 `/api/command` 封装层。
+
+12. 安全提醒：
 
 - 不要公网裸奔。
 - 远程访问走 VPN。

@@ -129,6 +129,49 @@ def test_diagnose_single_light_ha_state_already_satisfied():
     assert "requested_action: on" in result.stdout or result.returncode == 1
 
 
+def test_diagnose_command_chain_exists():
+    script = PROJECT_ROOT / "scripts" / "diagnose_command_chain.py"
+    assert script.exists()
+
+
+def test_diagnose_command_chain_import_does_not_run_network_request():
+    script = PROJECT_ROOT / "scripts" / "diagnose_command_chain.py"
+    spec_name = "diagnose_command_chain"
+    importlib = __import__("importlib.util")
+    spec = importlib.util.spec_from_file_location(spec_name, script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert hasattr(module, "main")
+
+
+def test_diagnose_command_chain_dry_run():
+    result = _run_script(["scripts/diagnose_command_chain.py", "--text", "打开书房灯"])
+    assert result.returncode == 0
+    assert "DRY-RUN" in result.stdout
+    assert "mapper entity_id" in result.stdout
+
+
+def test_diagnose_command_chain_rejects_unknown_text():
+    result = _run_script(["scripts/diagnose_command_chain.py", "--text", "打开门锁"])
+    assert result.returncode == 1
+    assert "text must be one of" in result.stdout
+
+
+def test_diagnose_command_chain_requires_execute_for_control():
+    result = _run_script(["scripts/diagnose_command_chain.py", "--text", "打开书房灯"])
+    assert result.returncode == 0
+    assert "execute: False" in result.stdout
+
+
+def test_diagnose_command_chain_does_not_leak_token():
+    result = _run_script(
+        ["scripts/diagnose_command_chain.py", "--text", "打开书房灯"],
+        extra_env={"HA_TOKEN": "secret_token_abc123"},
+    )
+    assert result.returncode == 0
+    assert "secret_token_abc123" not in result.stdout
+
+
 def test_local_config_files_are_ignored():
     gitignore = PROJECT_ROOT / ".gitignore"
     content = gitignore.read_text(encoding="utf-8")
