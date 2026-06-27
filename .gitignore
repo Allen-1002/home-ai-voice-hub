@@ -4,6 +4,11 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Data / logs
 data/*
@@ -13,6 +18,9 @@ logs/*
 *.db
 *.sqlite
 *.sqlite3
+
+# Local config overrides
+config/*.local.yaml
 
 # System
 .DS_Store

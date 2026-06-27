@@ -4,6 +4,7 @@ httpx
 pydantic
 pydantic-settings
 python-dotenv
-pyyaml
-python-multipart
+PyYAML
 openai
+pytest
+pytest-asyncio
