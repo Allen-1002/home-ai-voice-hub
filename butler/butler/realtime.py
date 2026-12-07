@@ -142,7 +142,7 @@ class ButlerSession:
             if self._greet and not reconnect:
                 await self._send({
                     "type": "response.create",
-                    "response": {"instructions": "用一句很短的话跟用户打招呼，可以结合当前时间。"},
+                    "response": {"instructions": "像朋友一样随口打个招呼，一句话，可以结合当前时间或你记得的事。"},
                 })
 
             tasks = {
