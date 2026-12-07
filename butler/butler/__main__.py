@@ -2,6 +2,7 @@
 
     python -m butler          start the gateway
     python -m butler check    check OpenAI / Home Assistant configuration and list devices
+    python -m butler voices   record a sample of every voice into voice_samples/
 """
 
 from __future__ import annotations
@@ -58,4 +59,9 @@ def serve() -> None:
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "check":
         sys.exit(check())
+    if len(sys.argv) > 1 and sys.argv[1] == "voices":
+        from butler.voices import main as voices_main
+
+        voices_main()
+        sys.exit(0)
     serve()
