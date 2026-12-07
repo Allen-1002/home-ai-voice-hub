@@ -1,0 +1,38 @@
+# 复制为 config.yaml 后按需修改。
+
+ha:
+  # 管家能看到的设备类型
+  include_domains:
+    - light
+    - switch
+    - fan
+    - climate
+    - cover
+    - media_player
+    - scene
+    - script
+    - humidifier
+    - vacuum
+    - input_boolean
+    - sensor
+    - binary_sensor
+  # 非空时只允许这些实体（最严格）
+  include_entities: []
+  # 永远不给管家看的实体
+  exclude_entities: []
+  # 写进提示词的设备数量上限，太多会拖慢响应
+  max_prompt_devices: 120
+
+policy:
+  # 直接拒绝的设备类型（模型也看不到）
+  blocked_domains: [lock, alarm_control_panel, camera]
+  blocked_entities: []
+  # 执行前必须口头确认
+  confirm_domains: [cover]
+  confirm_entities: []
+  # 例如离家模式：scene.leave_home
+  confirm_scenes: []
+  # 空调温度超出这个范围需要确认
+  climate:
+    min_temp: 18
+    max_temp: 28

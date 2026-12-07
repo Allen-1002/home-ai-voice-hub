@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书房管家</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>书房管家</h1>
+      <span id="health" class="muted"></span>
+    </header>
+
+    <section class="orb-wrap">
+      <button id="orb" class="orb" aria-label="开始对话">
+        <span id="orb-label">开始对话</span>
+      </button>
+      <div id="state" class="state">点击开始，直接说话即可</div>
+      <label class="option">
+        <input type="checkbox" id="half-duplex">
+        管家说话时关闭麦克风（用外放出现自我打断时勾选）
+      </label>
+    </section>
+
+    <section id="log" class="log" aria-live="polite"></section>
+
+    <form id="text-form" class="text-form">
+      <input id="text" type="text" placeholder="也可以打字，例如：把书房灯调到 40%" autocomplete="off">
+      <button type="submit">发送</button>
+    </form>
+
+    <details class="memory">
+      <summary>管家记住的事</summary>
+      <div id="memory" class="muted">加载中…</div>
+    </details>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
