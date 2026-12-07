@@ -1,0 +1,56 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --text: #e8e9ec;
+  --muted: #8b90a0;
+  --accent: #4fb3ff;
+  --user: #2a3342;
+  --warn: #ff8a65;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+main { max-width: 720px; margin: 0 auto; padding: 24px 20px 40px; }
+header { display: flex; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.orb-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 32px 0 24px; }
+.orb {
+  width: 160px; height: 160px; border-radius: 50%; border: none; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #7cc8ff, #1f6fb5 70%);
+  color: #fff; font-size: 17px; font-weight: 600;
+  box-shadow: 0 0 0 0 rgba(79, 179, 255, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+.orb:hover { transform: scale(1.03); }
+.orb.active { animation: breathe 2.6s ease-in-out infinite; }
+.orb.speaking { box-shadow: 0 0 0 18px rgba(79, 179, 255, 0.18); }
+.orb.listening-user { box-shadow: 0 0 0 18px rgba(124, 255, 170, 0.2); }
+@keyframes breathe { 50% { transform: scale(1.04); } }
+.state { color: var(--muted); font-size: 14px; min-height: 20px; }
+.option { color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+
+.log { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.msg { padding: 10px 14px; border-radius: 12px; max-width: 85%; line-height: 1.5; font-size: 15px; }
+.msg.user { align-self: flex-end; background: var(--user); }
+.msg.assistant { align-self: flex-start; background: var(--panel); }
+.msg.tool { align-self: flex-start; color: var(--muted); font-size: 12px; padding: 2px 4px; }
+.msg.error { align-self: center; color: var(--warn); font-size: 13px; }
+
+.text-form { display: flex; gap: 8px; margin-top: 20px; }
+.text-form input {
+  flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #2a2f3a;
+  background: var(--panel); color: var(--text); font-size: 15px;
+}
+.text-form button {
+  padding: 0 18px; border-radius: 10px; border: none; background: var(--accent); color: #04111f; font-weight: 600;
+}
+.memory { margin-top: 24px; }
+.memory summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.memory ul { padding-left: 18px; margin: 8px 0; }

@@ -1,0 +1,8 @@
+.env
+config.yaml
+data/
+__pycache__/
+.pytest_cache/
+.venv/
+config.env
+voice_samples/
