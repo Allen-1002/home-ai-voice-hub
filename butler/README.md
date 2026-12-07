@@ -20,6 +20,8 @@ Home Assistant
 
 ## 在 Mac 上运行
 
+**最简单的方式：** 在访达里双击 `启动管家.command`。第一次会打开 `config.env` 让你填 key，填好保存后回到终端窗口按回车，它会自动安装依赖、检查连接、启动管家并打开浏览器。下面是手动步骤。
+
 ### 1. 准备
 
 - Python 3.11 或更新（`python3 --version` 查看；没有就 `brew install python@3.12`）

@@ -93,7 +93,12 @@ class Settings:
 
 
 def load_settings(env_file: Path | None = None, config_file: Path | None = None) -> Settings:
-    load_dotenv(env_file or BASE_DIR / ".env")
+    if env_file is not None:
+        load_dotenv(env_file)
+    else:
+        # config.env is a visible alternative to .env (Finder hides dotfiles).
+        load_dotenv(BASE_DIR / "config.env")
+        load_dotenv(BASE_DIR / ".env")
     config_path = config_file or Path(os.environ.get("BUTLER_CONFIG", BASE_DIR / "config.yaml"))
     yaml_data: dict[str, Any] = {}
     if Path(config_path).exists():
